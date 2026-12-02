@@ -1,20 +1,8 @@
 import javafx.application.Application;
-import javafx.event.ActionEvent;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.*;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
 import javafx.stage.Stage;
-import java.io.File;
 import java.util.Objects;
 
 public class TrafficGUI extends Application{
@@ -24,8 +12,9 @@ public class TrafficGUI extends Application{
 
     public void start(Stage primaryStage) {
 
-        // Set up the initial pane and use the background image
+        // Set up the initial pane and eliminate borders
         AnchorPane mainPane = new AnchorPane();
+
         // Load the image from the project src folder, with error catching if the image isn't there
         Image bgImage = null;
         try {
@@ -34,17 +23,14 @@ public class TrafficGUI extends Application{
             System.out.println("\nImage failed to load! Check Project3/src/ for trafficGUI.png");
             System.exit(1);
         }
-        // Size the image to match the window
-        BackgroundSize backgroundSize = new BackgroundSize(800, 1200, true, true, true, false);
-        // Set Image tile and position properties
-        BackgroundImage backgroundImage = new BackgroundImage(
-                bgImage, // Image
-                BackgroundRepeat.NO_REPEAT, // Horizontal
-                BackgroundRepeat.NO_REPEAT, // Vertical
-                BackgroundPosition.CENTER, // Position
-                backgroundSize  // Size
+
+        // Set the background of the window to the trafficGUI image
+        mainPane.setStyle(
+                "-fx-background-image: url('trafficGUI.png'); " +
+                        "-fx-background-size: stretch; " +     // stretch to fill
+                        "-fx-background-position: center; " +   // center the image
+                        "-fx-background-repeat: no-repeat;" // do not allow tiling
         );
-        mainPane.setBackground(new Background(backgroundImage));
 
         // Add a box for the clock
         TimeDisplay clock = new TimeDisplay("Clock");
