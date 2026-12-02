@@ -1,0 +1,57 @@
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.Font;
+import javafx.util.Duration;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+
+public class TimeDisplay extends VBox implements Runnable{
+    String name;
+    Thread t;
+
+    TimeDisplay(String threadName){
+        name = threadName;
+        t = new Thread(this, name);
+
+        // Creat a title label and a label for the clock to sit in
+        Label lbCurrentTime = new Label("Current Time");
+        Label clockDisplay = new Label();
+
+        // Set the font, background, position for the label and the clock
+        lbCurrentTime.setFont(new Font("Arial", 21));
+        lbCurrentTime.setStyle(
+                "-fx-background-color: black; -fx-text-fill: white; -fx-border-color: white;"
+        );
+        clockDisplay.setFont(new Font("Arial Black", 26));
+        clockDisplay.setStyle(
+                "-fx-background-color: black; -fx-text-fill: #39FF14; -fx-border-color: white;"
+        );
+        lbCurrentTime.setPrefWidth(130);
+        clockDisplay.setPrefWidth(130);
+        this.setLayoutX(1020);
+        this.setLayoutY(10);
+
+        // Set up the format as HH:MM:SS
+        DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("HH:mm:ss");
+        Timeline clock = new Timeline(new KeyFrame(Duration.ZERO, e -> {
+            LocalTime currentTime = LocalTime.now();
+            clockDisplay.setText(currentTime.format(timeFormat));
+        }), new KeyFrame(Duration.seconds(1)));
+
+        // Start the time animation and keep it running
+        clock.setCycleCount(Animation.INDEFINITE);
+        clock.play();
+
+        this.getChildren().addAll(lbCurrentTime,clockDisplay);
+    }
+
+    @Override
+    public void run() {
+        // Spawn the thread
+        t.start();
+
+    }
+}

@@ -1,6 +1,7 @@
 import javafx.application.Application;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.Button;
@@ -22,9 +23,9 @@ public class TrafficGUI extends Application{
     private final String fileDir = System.getProperty("user.dir");
 
     public void start(Stage primaryStage) {
-        System.out.print(fileDir);
+
         // Set up the initial pane and use the background image
-        StackPane mainPane = new StackPane();
+        AnchorPane mainPane = new AnchorPane();
         // Load the image from the project src folder, with error catching if the image isn't there
         Image bgImage = null;
         try {
@@ -44,6 +45,12 @@ public class TrafficGUI extends Application{
                 backgroundSize  // Size
         );
         mainPane.setBackground(new Background(backgroundImage));
+
+        // Add a box for the clock
+        TimeDisplay clock = new TimeDisplay("Clock");
+        mainPane.getChildren().add(clock);
+
+
         //Set a scene with the panes
         Scene scene = new Scene(mainPane);
 
@@ -57,7 +64,10 @@ public class TrafficGUI extends Application{
         primaryStage.setScene(scene);
         primaryStage.show();
 
+
+
     }
+
 
     public static void main(String[] args) {
         launch(args);
