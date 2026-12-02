@@ -3,9 +3,12 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/CMSC_335.iml" filepath="$PROJECT_DIR$/CMSC_335.iml" />
+      <module fileurl="file://$PROJECT_DIR$/Homework4/Homework4.iml" filepath="$PROJECT_DIR$/Homework4/Homework4.iml" />
+      <module fileurl="file://$PROJECT_DIR$/P3Samples/P3Samples.iml" filepath="$PROJECT_DIR$/P3Samples/P3Samples.iml" />
       <module fileurl="file://$PROJECT_DIR$/PlateCalculator/PlateCalculator.iml" filepath="$PROJECT_DIR$/PlateCalculator/PlateCalculator.iml" />
       <module fileurl="file://$PROJECT_DIR$/Project1/Project1.iml" filepath="$PROJECT_DIR$/Project1/Project1.iml" />
       <module fileurl="file://$PROJECT_DIR$/Project2/Project2.iml" filepath="$PROJECT_DIR$/Project2/Project2.iml" />
+      <module fileurl="file://$PROJECT_DIR$/Project3/Project3.iml" filepath="$PROJECT_DIR$/Project3/Project3.iml" />
     </modules>
   </component>
 </project>
