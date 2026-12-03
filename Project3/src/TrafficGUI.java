@@ -1,4 +1,8 @@
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.geometry.Point2D;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -6,9 +10,14 @@ import javafx.scene.image.Image;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Circle;
 import javafx.stage.Stage;
-import java.util.Objects;
+import javafx.util.Duration;
+
+import java.time.LocalTime;
+import java.util.*;
 
 public class TrafficGUI extends Application{
+    private static final Map<TrafficLightLocation, Map<String, Circle>> trafficLightList = new HashMap<>();
+    private final List<Thread> activeSimulationThreads = new ArrayList<>();
 
     public void start(Stage primaryStage) {
 
@@ -71,25 +80,38 @@ public class TrafficGUI extends Application{
         detailsDisplay.getChildren().addAll(lbDetailsDisplay, columnLabels);
 
 
-        // Circles to find locations of the lights
+        // Circles to animate the traffic light indicators
         for(TrafficLightLocation l : TrafficLightLocation.values()) {
+            // Table for circle locations on this light
+            Map<String, Circle> indicators = new HashMap<>();
             Circle circleR = new Circle(7);
             Circle circleY = new Circle(7);
             Circle circleG = new Circle(7);
-            circleR.setStyle("-fx-fill:  red");
-            circleY.setStyle("-fx-fill: yellow");
-            circleG.setStyle("-fx-fill: green");
-            Point2D coordsR = l.getCoordinateOf("Red");
+            // Set all traffic light colors and make them dim
+            circleR.setStyle("-fx-fill:  #4a0202");
+            circleY.setStyle("-fx-fill: #494901");
+            circleG.setStyle("-fx-fill: #034003");
+            // Add each circle to the location specified in TrafficLightLocation enum
+            Point2D coordsR = l.getColorXY("Red");
             circleR.setLayoutX(coordsR.getX());
             circleR.setLayoutY(coordsR.getY());
-            Point2D coordsY = l.getCoordinateOf("Yellow");
+            Point2D coordsY = l.getColorXY("Yellow");
             circleY.setLayoutX(coordsY.getX());
             circleY.setLayoutY(coordsY.getY());
-            Point2D coordsG = l.getCoordinateOf("Green");
+            Point2D coordsG = l.getColorXY("Green");
             circleG.setLayoutX(coordsG.getX());
             circleG.setLayoutY(coordsG.getY());
+            // Add all to the mainPane
             mainPane.getChildren().addAll(circleR, circleY, circleG);
+            indicators.put("Red", circleR);
+            indicators.put("Yellow", circleY);
+            indicators.put("Green", circleG);
+            // Add this light to the trafficLightList
+            trafficLightList.put(l, indicators);
         }
+
+        startTrafficSimulation();
+
 
         // Add All GUI Elements
         mainPane.getChildren().addAll(clock, detailsDisplay);
@@ -115,8 +137,42 @@ public class TrafficGUI extends Application{
 
     }
 
-
     public static void main(String[] args) {
         launch(args);
+    }
+
+
+    // USED GEMINI AI TO HELP: Instantiates all the traffic lights and start their threads
+    public void startTrafficSimulation() {
+        for (TrafficLightLocation tll : TrafficLightLocation.values()) {
+            // Create traffic light threads
+            TrafficLight trafficLight = new TrafficLight(tll);
+
+            // Create a thread for each light to operate in
+            Thread simulationThread = new Thread(trafficLight, "Thread-" + tll.name());
+
+            // Kill threads when closed
+            simulationThread.setDaemon(true);
+
+            // Add each trafficLight thread to the lise
+            activeSimulationThreads.add(simulationThread);
+
+            // Start the simulation
+            simulationThread.start();
+        }
+    }
+    // Method to listen for changes from TrafficLight threads and set the indicator color
+    public static void changeLight(TrafficLightLocation tll, String color){
+        Platform.runLater(() -> {
+            Map<String, Circle> activeIndicator = trafficLightList.get(tll);
+
+            // Reset all lights to dim
+            activeIndicator.get("Red").setStyle("-fx-fill:  #4a0202");
+            activeIndicator.get("Yellow").setStyle("-fx-fill: #494901");
+            activeIndicator.get("Green").setStyle("-fx-fill: #034003");
+
+            // Change to the color passed by the TrafficLight
+            activeIndicator.get(color).setStyle("-fx-fill: " + color.toLowerCase() + ";");
+        });
     }
 }
