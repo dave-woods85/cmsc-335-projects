@@ -12,6 +12,8 @@ import java.time.format.DateTimeFormatter;
 public class TimeDisplay extends VBox implements Runnable{
     String name;
     Thread t;
+    // Set up the format as HH:MM:SS
+    static DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     TimeDisplay(String threadName){
         name = threadName;
@@ -37,8 +39,7 @@ public class TimeDisplay extends VBox implements Runnable{
         this.setLayoutX(1030);
         this.setLayoutY(15);
 
-        // Set up the format as HH:MM:SS
-        DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("HH:mm:ss");
+        // Create clock animation and repeatedly set the label text
         Timeline clock = new Timeline(new KeyFrame(Duration.ZERO, e -> {
             LocalTime currentTime = LocalTime.now();
             clockDisplay.setText(currentTime.format(timeFormat));
@@ -48,8 +49,15 @@ public class TimeDisplay extends VBox implements Runnable{
         clock.setCycleCount(Animation.INDEFINITE);
         clock.play();
 
+        // Add the labels to the TimeDisplay
         this.getChildren().addAll(lbLocalTime,clockDisplay);
     }
+
+    // Returns the local time in format HH:MM:SS
+    public static String timeStamp(){
+        return LocalTime.now().format(timeFormat);
+    }
+
 
     @Override
     public void run() {
