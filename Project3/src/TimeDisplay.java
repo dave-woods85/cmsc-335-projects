@@ -19,7 +19,7 @@ public class TimeDisplay extends VBox implements Runnable{
         name = threadName;
         t = new Thread(this, name);
 
-        // Creat a title label and a label for the clock to sit in
+        // Create a title label and a label for the clock to sit in
         Label lbLocalTime = new Label("Local Time");
         Label clockDisplay = new Label();
 

@@ -1,5 +1,6 @@
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Circle;
@@ -24,6 +25,51 @@ public class TrafficGUI extends Application{
         // Add the TimeDisplay GUI Element
         TimeDisplay clock = new TimeDisplay("Clock");
 
+        // Add detailsDisplay to display all the car information
+        VBox detailsDisplay = new VBox();
+        detailsDisplay.setStyle("-fx-background-color: white;" +
+                "-fx-background-radius: 15px 15px 15px 15px;");
+        detailsDisplay.setPrefSize(777, 459);
+        detailsDisplay.setLayoutX(20);
+        detailsDisplay.setLayoutY(18);
+
+        // Title bar for the Details window and column labels
+        Label lbDetailsDisplay = new Label("  Details");
+        lbDetailsDisplay.setPrefWidth(detailsDisplay.getPrefWidth()); // Tied to DetailsDisplay
+        lbDetailsDisplay.setStyle(
+                "-fx-background-color: #787373; -fx-text-fill: black;" +
+                        "-fx-text-alignment: center; -fx-font-size: 18; " +
+                        "-fx-font-family: 'Arial Black'; -fx-background-radius: 15px 15px 0px 0px;"
+        );
+        HBox columnLabels = new HBox();
+        Label lbID = new Label("ID");
+        lbID.setStyle(
+                "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black;" +
+                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 147;" +
+                        "-fx-font-family: 'Arial Black';"
+        );
+        Label lbPosition = new Label("Position");
+        lbPosition.setStyle(
+                "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black;" +
+                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 147;" +
+                        "-fx-font-family: 'Arial Black';"
+        );
+        Label lbSpeed = new Label("Speed (mph)");
+        lbSpeed.setStyle(
+                "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black;" +
+                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 148;" +
+                        "-fx-font-family: 'Arial Black';"
+        );
+        Label lbVehStatus = new Label("Vehicle Status");
+        lbVehStatus.setStyle(
+                "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black;" +
+                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 335;" +
+                        "-fx-font-family: 'Arial Black';"
+        );
+        columnLabels.getChildren().addAll(lbID, lbPosition, lbSpeed, lbVehStatus);
+        detailsDisplay.getChildren().addAll(lbDetailsDisplay, columnLabels);
+
+
         // Circles to find locations of the lights
         for(TrafficLightLocation l : TrafficLightLocation.values()) {
             Circle circle = new Circle(7);
@@ -33,12 +79,13 @@ public class TrafficGUI extends Application{
             mainPane.getChildren().add(circle);
         }
 
-
-
-
         // Add All GUI Elements
-        mainPane.getChildren().addAll(clock);
+        mainPane.getChildren().addAll(clock, detailsDisplay);
 
+        // Add cars to the simulation
+        for (int i = 0; i < 13; i++){
+            detailsDisplay.getChildren().addAll(new Car("car" + i));
+        }
 
         //Set a scene with the panes
         Scene scene = new Scene(mainPane);
