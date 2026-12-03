@@ -1,43 +1,67 @@
+import javafx.geometry.Point2D;
 import javafx.scene.layout.HBox;
+import java.util.Map;
 
 // Set up the possible light colors
 enum TrafficLightColor {
     RED, YELLOW, GREEN
 }
 
-// Set up the light locations for each intersection (Based on the red light location)
-enum TrafficLightLocation{
-    SOUTHBOUND_NE("Southbound NE Light", 865, 174),
-    SOUTHBOUND_SE("Southbound SE Light", 865, 537),
-    NORTHBOUND_NE("Northbound NE Light", 1027, 335),
-    NORTHBOUND_SE("Northbound SE Light", 1030, 699),
-    WESTBOUND_SW("Westbound SW Light", 394, 540),
-    WESTBOUND_SE("Westbound SE Light", 1030, 540),
-    EASTBOUND_SW("Eastbound SW Light", 226, 696),
-    EASTBOUND_SE("Eastbound SE Light", 862, 695);
+// Set up the light color locations for each intersection
+enum TrafficLightLocation {
+    SOUTHBOUND_NE(Map.of(
+            "Red", new Point2D(865, 174),
+            "Yellow", new Point2D(865, 156),
+            "Green", new Point2D(865, 139)
+    )),
+    SOUTHBOUND_SE(Map.of(
+            "Red", new Point2D(865, 537),
+            "Yellow", new Point2D(865, 519),
+            "Green", new Point2D(865, 501)
+    )),
+    NORTHBOUND_NE(Map.of(
+            "Red", new Point2D(1027, 335),
+            "Yellow", new Point2D(1027, 354),
+            "Green", new Point2D(1027, 371)
+    )),
+    NORTHBOUND_SE(Map.of(
+            "Red", new Point2D(1030, 699),
+            "Yellow", new Point2D(1030, 717),
+            "Green", new Point2D(1030, 734)
+    )),
+    WESTBOUND_SW(Map.of(
+            "Red", new Point2D(394, 540),
+            "Yellow", new Point2D(412, 540),
+            "Green", new Point2D(430, 540)
+    )),
+    WESTBOUND_SE(Map.of(
+            "Red", new Point2D(1030, 540),
+            "Yellow", new Point2D(1048, 540),
+            "Green", new Point2D(1067, 540)
+    )),
+    EASTBOUND_SW(Map.of(
+            "Red", new Point2D(226, 696),
+            "Yellow", new Point2D(208, 696),
+            "Green", new Point2D(190, 696)
+    )),
+    EASTBOUND_SE(Map.of(
+            "Red", new Point2D(862, 695),
+            "Yellow", new Point2D(843, 695),
+            "Green", new Point2D(825, 695)
+    ));
 
-    private final String lightName;
-    private final int x;
-    private final int y;
+    private final Map<String, Point2D> colorPositions;
 
-    TrafficLightLocation(String lightName, int x, int y){
-        this.lightName = lightName;
-        this.x = x;
-        this.y = y;
-
+    TrafficLightLocation(Map<String, Point2D> colorPositions) {
+        this.colorPositions = colorPositions;
     }
 
-    //Getters
-    public String getLightName(){
-        return lightName;
-    }
-    public int getLightX(){
-        return x;
-    }
-    public int getLightY(){
-        return y;
+    public Point2D getCoordinateOf(String colorName) {
+        return colorPositions.get(colorName);
     }
 }
+
+
 
 public class TrafficLight extends HBox implements Runnable{
     String location;

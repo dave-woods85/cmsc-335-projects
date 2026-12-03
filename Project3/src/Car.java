@@ -28,7 +28,8 @@ public class Car extends HBox implements Runnable {
         // Labels for each information display
         Label lbCarID = new Label(carName);
         lbCarID.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 150;" +
-                "-fx-alignment: center; -fx-font-family: 'Arial Black'");
+                "-fx-alignment: center; -fx-font-family: 'Arial Black'; -fx-background-image: url('redcar.png');" +
+                "-fx-background-size: contain; -fx-background-repeat: no-repeat; -fx-background-position: 10px");
         Label lbCarPos = new Label();
         lbCarPos.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 150;" +
                 "-fx-alignment: center; -fx-font-family: 'Arial Black'");

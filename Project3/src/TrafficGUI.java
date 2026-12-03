@@ -1,4 +1,5 @@
 import javafx.application.Application;
+import javafx.geometry.Point2D;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
@@ -72,11 +73,22 @@ public class TrafficGUI extends Application{
 
         // Circles to find locations of the lights
         for(TrafficLightLocation l : TrafficLightLocation.values()) {
-            Circle circle = new Circle(7);
-            circle.setStyle("-fx-fill:  red");
-            circle.setLayoutX(l.getLightX());
-            circle.setLayoutY(l.getLightY());
-            mainPane.getChildren().add(circle);
+            Circle circleR = new Circle(7);
+            Circle circleY = new Circle(7);
+            Circle circleG = new Circle(7);
+            circleR.setStyle("-fx-fill:  red");
+            circleY.setStyle("-fx-fill: yellow");
+            circleG.setStyle("-fx-fill: green");
+            Point2D coordsR = l.getCoordinateOf("Red");
+            circleR.setLayoutX(coordsR.getX());
+            circleR.setLayoutY(coordsR.getY());
+            Point2D coordsY = l.getCoordinateOf("Yellow");
+            circleY.setLayoutX(coordsY.getX());
+            circleY.setLayoutY(coordsY.getY());
+            Point2D coordsG = l.getCoordinateOf("Green");
+            circleG.setLayoutX(coordsG.getX());
+            circleG.setLayoutY(coordsG.getY());
+            mainPane.getChildren().addAll(circleR, circleY, circleG);
         }
 
         // Add All GUI Elements
