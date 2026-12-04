@@ -16,8 +16,15 @@ import java.time.LocalTime;
 import java.util.*;
 
 public class TrafficGUI extends Application{
+    // Repositories for TrafficLights
     private static final Map<TrafficLightLocation, Map<String, Circle>> trafficLightList = new HashMap<>();
     private final List<Thread> activeSimulationThreads = new ArrayList<>();
+
+    //TODO: Add 3 starter cars and threads to the repositories
+    // Repositories for Cars
+    private static Map<Car, Point2D> carList = new HashMap<>();
+    private List<Thread> carSimulationThreads = new ArrayList<>();
+
 
     public void start(Stage primaryStage) {
 
@@ -55,13 +62,13 @@ public class TrafficGUI extends Application{
         Label lbID = new Label("ID");
         lbID.setStyle(
                 "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black;" +
-                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 160;" +
+                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 153;" +
                         "-fx-font-family: 'Arial Black';"
         );
-        Label lbPosition = new Label("Position");
+        Label lbPosition = new Label("Position/Lane");
         lbPosition.setStyle(
                 "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black;" +
-                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 190;" +
+                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 192;" +
                         "-fx-font-family: 'Arial Black';"
         );
         Label lbSpeed = new Label("Speed");
@@ -73,7 +80,7 @@ public class TrafficGUI extends Application{
         Label lbVehStatus = new Label("Vehicle Status");
         lbVehStatus.setStyle(
                 "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black;" +
-                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 325;" +
+                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 320;" +
                         "-fx-font-family: 'Arial Black';"
         );
         columnLabels.getChildren().addAll(lbID, lbPosition, lbSpeed, lbVehStatus);
@@ -119,6 +126,7 @@ public class TrafficGUI extends Application{
         // Add cars to the simulation
         for (int i = 0; i < 13; i++){
             detailsDisplay.getChildren().addAll(new Car("Car " + i, DirectionOfTravel.EB));
+
         }
 
         //Set a scene with the panes

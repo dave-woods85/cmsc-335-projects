@@ -10,11 +10,12 @@ import java.time.LocalTime;
 public class Car extends HBox implements Runnable {
     Thread t;
     private String name;
-    private int x = 10;
-    private int y= 100;
-    private int mph = 45;
+    private int x;
+    private int y;
+    private int mph;
     private int distanceToLight;
     private int distanceToTraffic;
+    private String carColor;
     private DirectionOfTravel directionOfTravel;
     private CarStatus status = CarStatus.STOPPED_AT_LIGHT;
 
@@ -23,12 +24,13 @@ public class Car extends HBox implements Runnable {
         name = carName;
         t = new Thread();
         directionOfTravel = direction;
+        carColor = carColor();
 
         this.setStyle("-fx-background-color: #c1c1c1");
         // Labels for each information display
         Label lbCarID = new Label(carName);
         lbCarID.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 150;" +
-                "-fx-alignment: center; -fx-font-family: 'Arial Black'; -fx-background-image: url('redcar.png');" +
+                "-fx-alignment: center; -fx-font-family: 'Arial Black';" + carColor +
                 "-fx-background-size: contain; -fx-background-repeat: no-repeat; -fx-background-position: 10px");
         Label lbCarPos = new Label();
         lbCarPos.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 190;" +
@@ -44,10 +46,32 @@ public class Car extends HBox implements Runnable {
                 " -fx-pref-width: 40px; -fx-max-width: 40px; -fx-pref-height: 40px; -fx-max-height: 40px;" +
                 " -fx-font-size: 20; -fx-font-family: 'Arial Black'; -fx-padding: 0;");
 
+        // Set car spawn location
+
+        switch(direction) {
+            case EB -> {
+
+                break;
+            }
+            case WB -> {
+                break;
+            }
+            case NB -> {
+                break;
+            }
+            case SB -> {
+                break;
+            }
+        }
+
+
+        // Car logic for driving and stopping at lights
+
+
         // Create updating car details
         Timeline tlCarDetails = new Timeline(new KeyFrame(Duration.ZERO, e -> {
             LocalTime currentTime = LocalTime.now();
-            lbCarPos.setText("("+ x + ", " + y +") " + direction.name());
+            lbCarPos.setText("("+ x + ", " + y +") " + direction);
             lbCarSpeed.setText(mph + " mph");
             lbCarStatus.setText(status.name());
         }), new KeyFrame(Duration.seconds(1)));
@@ -58,6 +82,32 @@ public class Car extends HBox implements Runnable {
         tlCarDetails.play();
 
 
+    }
+
+    // Randomly chooses a .png from redcar, bluecar, or greencar
+    private String carColor(){
+        // Default car color to red
+        String color = "-fx-background-image: url('redcar.png'); " ;
+        int randomColor;
+        // returns 1 2 or 3 for the random color choice
+         randomColor = (int) ((Math.random() *3 ) + 1);
+
+         switch(randomColor) {
+             case 1: {
+                 color = "-fx-background-image: url('redcar.png'); ";
+                 break;
+             }
+             case 2: {
+                 color = "-fx-background-image: url('bluecar.png'); ";
+                 break;
+             }
+             case 3: {
+                 color = "-fx-background-image: url('greencar.png'); ";
+                 break;
+             }
+         }
+
+                 return color;
     }
 
     // Getters
