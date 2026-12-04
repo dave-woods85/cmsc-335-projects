@@ -10,19 +10,19 @@ import java.time.LocalTime;
 public class Car extends HBox implements Runnable {
     Thread t;
     private String name;
-    private int x = 5;
-    private int y= 5;
+    private int x = 10;
+    private int y= 100;
     private int mph = 45;
-    private String status = "Stopped";
-
-    enum Status{
-        DRIVING, STOPPED_AT_LIGHT, PAUSED
-    }
+    private int distanceToLight;
+    private int distanceToTraffic;
+    private DirectionOfTravel directionOfTravel;
+    private CarStatus status = CarStatus.STOPPED_AT_LIGHT;
 
     // Constructor that spawns a car and creates an updating details row in the Details window
-    Car(String carName){
+    Car(String carName, DirectionOfTravel direction){
         name = carName;
         t = new Thread();
+        directionOfTravel = direction;
 
         this.setStyle("-fx-background-color: #c1c1c1");
         // Labels for each information display
@@ -31,13 +31,13 @@ public class Car extends HBox implements Runnable {
                 "-fx-alignment: center; -fx-font-family: 'Arial Black'; -fx-background-image: url('redcar.png');" +
                 "-fx-background-size: contain; -fx-background-repeat: no-repeat; -fx-background-position: 10px");
         Label lbCarPos = new Label();
-        lbCarPos.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 150;" +
+        lbCarPos.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 190;" +
                 "-fx-alignment: center; -fx-font-family: 'Arial Black'");
         Label lbCarSpeed = new Label();
-        lbCarSpeed.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 150;" +
+        lbCarSpeed.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 135;" +
                 "-fx-alignment: center; -fx-font-family: 'Arial Black'");
         Label lbCarStatus = new Label();
-        lbCarStatus.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 300;" +
+        lbCarStatus.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 280;" +
                 "-fx-alignment: center; -fx-font-family: 'Arial Black'");
         Button btnDelete = new Button("X");
         btnDelete.setStyle("-fx-border-color: black; -fx-background-color: red; -fx-text-fill: white;" +
@@ -47,9 +47,9 @@ public class Car extends HBox implements Runnable {
         // Create updating car details
         Timeline tlCarDetails = new Timeline(new KeyFrame(Duration.ZERO, e -> {
             LocalTime currentTime = LocalTime.now();
-            lbCarPos.setText(x + ", " + y);
-            lbCarSpeed.setText(mph + "");
-            lbCarStatus.setText(status);
+            lbCarPos.setText("("+ x + ", " + y +") " + direction.name());
+            lbCarSpeed.setText(mph + " mph");
+            lbCarStatus.setText(status.name());
         }), new KeyFrame(Duration.seconds(1)));
         //Add all the information boxes
         this.getChildren().addAll(lbCarID, lbCarPos, lbCarSpeed, lbCarStatus, btnDelete);
@@ -73,7 +73,7 @@ public class Car extends HBox implements Runnable {
         return mph;
     }
 
-    public String getStatus(){
+    public CarStatus getStatus(){
         return status;
     }
 

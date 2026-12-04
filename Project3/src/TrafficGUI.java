@@ -55,25 +55,25 @@ public class TrafficGUI extends Application{
         Label lbID = new Label("ID");
         lbID.setStyle(
                 "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black;" +
-                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 147;" +
+                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 160;" +
                         "-fx-font-family: 'Arial Black';"
         );
         Label lbPosition = new Label("Position");
         lbPosition.setStyle(
                 "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black;" +
-                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 147;" +
+                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 190;" +
                         "-fx-font-family: 'Arial Black';"
         );
-        Label lbSpeed = new Label("Speed (mph)");
+        Label lbSpeed = new Label("Speed");
         lbSpeed.setStyle(
                 "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black;" +
-                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 148;" +
+                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 140;" +
                         "-fx-font-family: 'Arial Black';"
         );
         Label lbVehStatus = new Label("Vehicle Status");
         lbVehStatus.setStyle(
                 "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black;" +
-                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 335;" +
+                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 325;" +
                         "-fx-font-family: 'Arial Black';"
         );
         columnLabels.getChildren().addAll(lbID, lbPosition, lbSpeed, lbVehStatus);
@@ -118,7 +118,7 @@ public class TrafficGUI extends Application{
 
         // Add cars to the simulation
         for (int i = 0; i < 13; i++){
-            detailsDisplay.getChildren().addAll(new Car("car" + i));
+            detailsDisplay.getChildren().addAll(new Car("Car " + i, DirectionOfTravel.EB));
         }
 
         //Set a scene with the panes
@@ -174,5 +174,9 @@ public class TrafficGUI extends Application{
             // Change to the color passed by the TrafficLight
             activeIndicator.get(color).setStyle("-fx-fill: " + color.toLowerCase() + ";");
         });
+    }
+
+    public static void spawnCar(){
+
     }
 }
