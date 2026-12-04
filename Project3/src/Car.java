@@ -1,6 +1,7 @@
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.geometry.Point2D;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -15,6 +16,7 @@ public class Car extends HBox implements Runnable {
     private int mph;
     private int distanceToLight;
     private int distanceToTraffic;
+    private int distanceToDespawn;
     private String carColor;
     private DirectionOfTravel directionOfTravel;
     private CarStatus status = CarStatus.STOPPED_AT_LIGHT;
@@ -47,25 +49,68 @@ public class Car extends HBox implements Runnable {
                 " -fx-font-size: 20; -fx-font-family: 'Arial Black'; -fx-padding: 0;");
 
         // Set car spawn location
-
         switch(direction) {
             case EB -> {
-
+                Point2D coordsXY = direction.getSpawnXY("E");
+                this.x = (int) coordsXY.getX();
+                this.y = (int) coordsXY.getY();
                 break;
             }
             case WB -> {
+                Point2D coordsXY = direction.getSpawnXY("W");
+                this.x = (int) coordsXY.getX();
+                this.y = (int) coordsXY.getY();
                 break;
             }
             case NB -> {
+                Point2D coordsXY = direction.getSpawnXY("N");
+                this.x = (int) coordsXY.getX();
+                this.y = (int) coordsXY.getY();
                 break;
             }
             case SB -> {
+                Point2D coordsXY = direction.getSpawnXY("S");
+                this.x = (int) coordsXY.getX();
+                this.y = (int) coordsXY.getY();
                 break;
             }
         }
 
 
         // Car logic for driving and stopping at lights
+        // Set initial distances
+        distanceToDespawn = (int) (directionOfTravel.getSpawnXY("End").getX() - x);
+            switch (directionOfTravel) {
+                case NB -> {
+                    break;
+                }
+                case SB -> {
+                    break;
+                }
+                case EB -> {
+                    Thread carWorker = new Thread(() -> {
+                        try {
+                            travelE();
+                        } catch (InterruptedException e) {
+                            System.out.println("Travel E Interrupted");
+                        }
+
+                    });
+                    carWorker.setDaemon(true);
+                    carWorker.start();
+                }
+                case WB -> {
+                    break;
+                }
+            }
+
+
+
+
+
+
+
+
 
 
         // Create updating car details
@@ -108,6 +153,26 @@ public class Car extends HBox implements Runnable {
          }
 
                  return color;
+    }
+
+    // TODO: Create the rest of the travel methods and handle despawning
+    // Begins Eastbound travel until the despawn point and then removes the Car and its threads
+    void travelE() throws InterruptedException {
+        int end = (int) this.directionOfTravel.getSpawnXY("End").getX();
+        while(distanceToDespawn > 4) {
+
+            try {
+                distanceToDespawn = end - x;
+                x += 5;
+                Thread.sleep(100);
+            }
+            catch(InterruptedException e){
+                Thread.currentThread().interrupt();
+                System.out.println(this.name + " Interrupted");
+            }
+        }
+
+
     }
 
     // Getters

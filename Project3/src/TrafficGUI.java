@@ -20,7 +20,7 @@ public class TrafficGUI extends Application{
     private static final Map<TrafficLightLocation, Map<String, Circle>> trafficLightList = new HashMap<>();
     private final List<Thread> activeSimulationThreads = new ArrayList<>();
 
-    //TODO: Add 3 starter cars and threads to the repositories
+    //TODO: Add cars to the repository for cleanup later
     // Repositories for Cars
     private static Map<Car, Point2D> carList = new HashMap<>();
     private List<Thread> carSimulationThreads = new ArrayList<>();
@@ -123,10 +123,11 @@ public class TrafficGUI extends Application{
         // Add All GUI Elements
         mainPane.getChildren().addAll(clock, detailsDisplay);
 
+
+        //TODO: Change this from a lopp to intentional spawns
         // Add cars to the simulation
         for (int i = 0; i < 13; i++){
-            detailsDisplay.getChildren().addAll(new Car("Car " + i, DirectionOfTravel.EB));
-
+            detailsDisplay.getChildren().addAll(spawnCar("Car " + i));
         }
 
         //Set a scene with the panes
@@ -184,7 +185,24 @@ public class TrafficGUI extends Application{
         });
     }
 
-    public static void spawnCar(){
+    // Creates a car object at a random spawn point
+    public static Car spawnCar(String carName) {
+        int randomSpawn = (int) ((Math.random() * 4) + 1);
 
+        // case 1 = N, 2 = S, 3 = E, default = W
+        switch (randomSpawn) {
+            case 1 -> {
+                return new Car(carName, DirectionOfTravel.NB);
+            }
+            case 2 -> {
+                return new Car(carName, DirectionOfTravel.SB);
+            }
+            case 3 -> {
+                return new Car(carName, DirectionOfTravel.EB);
+            }
+            default -> {
+                return new Car(carName, DirectionOfTravel.WB);
+            }
+        }
     }
 }
