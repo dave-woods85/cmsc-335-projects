@@ -1,51 +1,62 @@
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.geometry.Point2D;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.util.Duration;
-import java.time.LocalTime;
+import java.util.List;
+import java.util.Map;
 
 public class Car extends HBox implements Runnable {
-    Thread t;
+    private Thread myActiveThread;
+    private Timeline tlCarDetails;
     private String name;
-    private int x;
-    private int y;
-    private int mph;
-    private int distanceToLight;
-    private int distanceToTraffic;
-    private int distanceToDespawn;
+    // Made fields volatile that update constantly
+    private volatile boolean endSimulation = false;
+    private volatile int x;
+    private volatile int y;
+    private volatile int mph;
+    private volatile Point2D nearestLight;
+    private volatile Car carInFront;
+    private volatile int distanceToDespawn;
+    private Button btnDelete;
     private String carColor;
     private DirectionOfTravel directionOfTravel;
     private CarStatus status = CarStatus.STOPPED_AT_LIGHT;
+    private List<Thread> activeLights = TrafficGUI.getActiveSimulationThreads();
 
     // Constructor that spawns a car and creates an updating details row in the Details window
-    Car(String carName, DirectionOfTravel direction){
+    Car(String carName, DirectionOfTravel direction, Runnable deleteCarRequest){
         name = carName;
-        t = new Thread();
         directionOfTravel = direction;
         carColor = carColor();
 
         this.setStyle("-fx-background-color: #c1c1c1");
         // Labels for each information display
         Label lbCarID = new Label(carName);
-        lbCarID.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 150;" +
+        lbCarID.setStyle(
+                "-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 150;" +
                 "-fx-alignment: center; -fx-font-family: 'Arial Black';" + carColor +
                 "-fx-background-size: contain; -fx-background-repeat: no-repeat; -fx-background-position: 10px");
         Label lbCarPos = new Label();
-        lbCarPos.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 190;" +
+        lbCarPos.setStyle(
+                "-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 190;" +
                 "-fx-alignment: center; -fx-font-family: 'Arial Black'");
         Label lbCarSpeed = new Label();
-        lbCarSpeed.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 135;" +
+        lbCarSpeed.setStyle(
+                "-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 135;" +
                 "-fx-alignment: center; -fx-font-family: 'Arial Black'");
         Label lbCarStatus = new Label();
-        lbCarStatus.setStyle("-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 280;" +
+        lbCarStatus.setStyle(
+                "-fx-border-color: black; -fx-font-size: 20; -fx-pref-width: 280;" +
                 "-fx-alignment: center; -fx-font-family: 'Arial Black'");
-        Button btnDelete = new Button("X");
-        btnDelete.setStyle("-fx-border-color: black; -fx-background-color: red; -fx-text-fill: white;" +
-                " -fx-pref-width: 40px; -fx-max-width: 40px; -fx-pref-height: 40px; -fx-max-height: 40px;" +
+        btnDelete = new Button("X");
+        btnDelete.setStyle(
+                "-fx-border-color: black; -fx-background-color: red; -fx-text-fill: white;" +
+                " -fx-pref-width: 30px; -fx-max-width: 30px; -fx-pref-height: 20px; -fx-max-height: 20px;" +
                 " -fx-font-size: 20; -fx-font-family: 'Arial Black'; -fx-padding: 0;");
 
         // Set car spawn location
@@ -76,58 +87,38 @@ public class Car extends HBox implements Runnable {
             }
         }
 
-
-        // Car logic for driving and stopping at lights
-        // Set initial distances
-        distanceToDespawn = (int) (directionOfTravel.getSpawnXY("End").getX() - x);
-            switch (directionOfTravel) {
-                case NB -> {
-                    break;
-                }
-                case SB -> {
-                    break;
-                }
-                case EB -> {
-                    Thread carWorker = new Thread(() -> {
-                        try {
-                            travelE();
-                        } catch (InterruptedException e) {
-                            System.out.println("Travel E Interrupted");
-                        }
-
-                    });
-                    carWorker.setDaemon(true);
-                    carWorker.start();
-                }
-                case WB -> {
-                    break;
-                }
-            }
-
-
-
-
-
-
-
-
-
-
         // Create updating car details
-        Timeline tlCarDetails = new Timeline(new KeyFrame(Duration.ZERO, e -> {
-            LocalTime currentTime = LocalTime.now();
-            lbCarPos.setText("("+ x + ", " + y +") " + direction);
+        tlCarDetails = new Timeline(new KeyFrame(Duration.millis(100), e -> {
+            lbCarPos.setText("(" + x + ", " + y + ") " + direction);
             lbCarSpeed.setText(mph + " mph");
             lbCarStatus.setText(status.name());
-        }), new KeyFrame(Duration.seconds(1)));
-        //Add all the information boxes
+        })
+        );
+        // Add all the information boxes
         this.getChildren().addAll(lbCarID, lbCarPos, lbCarSpeed, lbCarStatus, btnDelete);
         // Start the time animation and keep it running
         tlCarDetails.setCycleCount(Animation.INDEFINITE);
-        tlCarDetails.play();
 
+        // Let main GUI decide when updates happen
+        Platform.runLater(() -> {
+            tlCarDetails.play();
+        });
+
+        btnDelete.setOnAction(actionEvent -> {
+            // Stop the animation for the details block
+            tlCarDetails.stop();
+            // run method for car and thread removal
+            deleteCar();
+
+            // Delete request from main GUI thread
+            if (deleteCarRequest != null) {
+                deleteCarRequest.run();
+            }
+        });
 
     }
+
+
 
     // Randomly chooses a .png from redcar, bluecar, or greencar
     private String carColor(){
@@ -135,7 +126,7 @@ public class Car extends HBox implements Runnable {
         String color = "-fx-background-image: url('redcar.png'); " ;
         int randomColor;
         // returns 1 2 or 3 for the random color choice
-         randomColor = (int) ((Math.random() *3 ) + 1);
+         randomColor = (int) ((Math.random() * 3) + 1);
 
          switch(randomColor) {
              case 1: {
@@ -155,24 +146,430 @@ public class Car extends HBox implements Runnable {
                  return color;
     }
 
-    // TODO: Create the rest of the travel methods and handle despawning
     // Begins Eastbound travel until the despawn point and then removes the Car and its threads
+    // Also stops for red light or car stopped in front
     void travelE() throws InterruptedException {
-        int end = (int) this.directionOfTravel.getSpawnXY("End").getX();
-        while(distanceToDespawn > 4) {
+        int end = (int) this.directionOfTravel.getSpawnXY("End").getX(); // x = 1200
+        // Set initial distances
+        distanceToDespawn = end - x;
+        // Grab the TrafficLights from the list
+        TrafficLight firstLight = TrafficGUI.getRunningLights().get(TrafficLightLocation.EASTBOUND_SW);
+        TrafficLight secondLight = TrafficGUI.getRunningLights().get(TrafficLightLocation.EASTBOUND_SE);
+        // Driving logic
+        while(!endSimulation && distanceToDespawn > 4) {
+            // Check for simulation global pause
+            if (TrafficGUI.isPaused()) {
+                Thread.sleep(50);
+                continue; // Skip to the beginning of the loop
+            }
 
-            try {
-                distanceToDespawn = end - x;
-                x += 5;
+            // Update this cars location in the global list
+            TrafficGUI.getCarList().put(this, new Point2D(this.x, this.y));
+
+            // Establish nearest car in front and the red light locations (for stopping at the bar)
+            carInFront = this.getCarInFront();
+            TrafficLight nextLight = null;
+            boolean carStop = false;
+
+            Point2D thisCarP2D = new Point2D(this.getX(), this.getY());
+            // Create 2 points for the first and second lights in this lane
+            Point2D firstLightLoc = TrafficLightLocation.EASTBOUND_SW.getColorXY("Red");
+            Point2D secondLightLoc = TrafficLightLocation.EASTBOUND_SE.getColorXY("Red");
+
+            // Figure out which light is next
+            if (this.x <= firstLightLoc.getX()) {
+                nextLight = firstLight;
+                nearestLight = firstLightLoc;
+            } else if (this.x <= secondLightLoc.getX()) {
+                nextLight = secondLight;
+                nearestLight = secondLightLoc;
+            } else {
+                nextLight = null;
+            }
+
+            // Check distance to car in front (if there is one) and stop
+            if (carInFront != null && !carInFront.equals(this)) {
+                Point2D carInFrontP2D = new Point2D(carInFront.getX(), carInFront.getY());
+                if (carInFrontP2D.getX() - this.x  < 25) {
+                    this.status = CarStatus.STOPPED_IN_TRAFFIC;
+                    this.mph = 0;
+                    carStop = true;
+                }
+            }
+
+            if (!carStop && nextLight != null && nearestLight != null) {
+                // Get the color of the next light
+                TrafficLightColor currentColor = nextLight.getColor();
+
+                if (currentColor == TrafficLightColor.RED) {
+                    if (this.x + 5 >= nearestLight.getX() && this.x < nearestLight.getX()) {
+                        this.status = CarStatus.STOPPED_AT_LIGHT;
+                        this.mph = 0;
+                        carStop = true;
+                    }
+                }
+            }
+
+            if (carStop) {
                 Thread.sleep(100);
             }
-            catch(InterruptedException e){
-                Thread.currentThread().interrupt();
-                System.out.println(this.name + " Interrupted");
+            else {
+                try {
+                    status = CarStatus.DRIVING;
+                    distanceToDespawn = end - x;
+                    x += 5;
+                    this.mph = 30;
+                    Thread.sleep(100);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    System.out.println(this.name + " Interrupted");
+                }
+
             }
         }
+        // Remove the car once it leaves the map
+        btnDelete.fire();
+
+    }
+
+    void travelW() throws InterruptedException {
+        int end = (int) this.directionOfTravel.getSpawnXY("End").getX(); // x = 0
+        // Set initial distances
+        distanceToDespawn = x - end;
+        // Grab the TrafficLights from the list
+        TrafficLight firstLight = TrafficGUI.getRunningLights().get(TrafficLightLocation.WESTBOUND_SE);
+        TrafficLight secondLight = TrafficGUI.getRunningLights().get(TrafficLightLocation.WESTBOUND_SW);
+        // Driving logic
+        while(!endSimulation && distanceToDespawn > 4) {
+            // Check for simulation global pause
+            if (TrafficGUI.isPaused()) {
+                Thread.sleep(50);
+                continue; // Skip to the beginning of the loop
+            }
+
+            // Update this cars location in the global list
+            TrafficGUI.getCarList().put(this, new Point2D(this.x, this.y));
+
+            // Establish nearest car in front and the red light locations (for stopping at the bar)
+            carInFront = this.getCarInFront();
+            TrafficLight nextLight = null;
+            boolean carStop = false;
+
+            Point2D thisCarP2D = new Point2D(this.getX(), this.getY());
+            // Create 2 points for the first and second lights in this lane
+            Point2D firstLightLoc = TrafficLightLocation.WESTBOUND_SE.getColorXY("Red");
+            Point2D secondLightLoc = TrafficLightLocation.WESTBOUND_SW.getColorXY("Red");
+
+            // Figure out which light is next
+            if (this.x >= firstLightLoc.getX()) {
+                nextLight = firstLight;
+                nearestLight = firstLightLoc;
+            } else if (this.x >= secondLightLoc.getX()) {
+                nextLight = secondLight;
+                nearestLight = secondLightLoc;
+            } else {
+                nextLight = null;
+            }
+
+            // Check distance to car in front (if there is one) and stop
+            if (carInFront != null && !carInFront.equals(this)) {
+                Point2D carInFrontP2D = new Point2D(carInFront.getX(), carInFront.getY());
+                if (this.x - carInFrontP2D.getX() < 25) {
+                    this.status = CarStatus.STOPPED_IN_TRAFFIC;
+                    this.mph = 0;
+                    carStop = true;
+                }
+            }
+
+            if (!carStop && nextLight != null && nearestLight != null) {
+                // Get the color of the next light
+                TrafficLightColor currentColor = nextLight.getColor();
+
+                // Stop if the next step will pass the intersection during a red light
+                if (currentColor == TrafficLightColor.RED) {
+                    if (this.x - 5 <= nearestLight.getX() && this.x > nearestLight.getX()) {
+                        this.status = CarStatus.STOPPED_AT_LIGHT;
+                        this.mph = 0;
+                        carStop = true;
+                    }
+                }
+            }
+
+            if (carStop) {
+                Thread.sleep(100);
+            }
+            else {
+                try {
+                    status = CarStatus.DRIVING;
+                    distanceToDespawn = x - end;
+                    x -= 5;
+                    this.mph = 30;
+                    Thread.sleep(100);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    System.out.println(this.name + " Interrupted");
+                }
+
+            }
+        }
+        // Remove the car once it leaves the map
+        btnDelete.fire();
+
+    }
+
+    void travelN() throws InterruptedException {
+        int end = (int) this.directionOfTravel.getSpawnXY("End").getY(); // y = 0
+        // Set initial distances
+        distanceToDespawn = y - end;
+        // Grab the TrafficLights from the list
+        TrafficLight firstLight = TrafficGUI.getRunningLights().get(TrafficLightLocation.NORTHBOUND_SE);
+        TrafficLight secondLight = TrafficGUI.getRunningLights().get(TrafficLightLocation.NORTHBOUND_NE);
+        // Driving logic
+        while(!endSimulation && distanceToDespawn > 4) {
+            // Check for simulation global pause
+            if (TrafficGUI.isPaused()) {
+                Thread.sleep(50);
+                continue; // Skip to the beginning of the loop
+            }
+
+            // Update this cars location in the global list
+            TrafficGUI.getCarList().put(this, new Point2D(this.x, this.y));
+
+            // Establish nearest car in front and the red light locations (for stopping at the bar)
+            carInFront = this.getCarInFront();
+            TrafficLight nextLight = null;
+            boolean carStop = false;
+
+            Point2D thisCarP2D = new Point2D(this.getX(), this.getY());
+            // Create 2 points for the first and second lights in this lane
+            Point2D firstLightLoc = TrafficLightLocation.NORTHBOUND_SE.getColorXY("Red");
+            Point2D secondLightLoc = TrafficLightLocation.NORTHBOUND_NE.getColorXY("Red");
+
+            // Figure out which light is next
+            if (this.y >= firstLightLoc.getY()) {
+                nextLight = firstLight;
+                nearestLight = firstLightLoc;
+            } else if (this.y >= secondLightLoc.getY()) {
+                nextLight = secondLight;
+                nearestLight = secondLightLoc;
+            } else {
+                nextLight = null;
+            }
+
+            // Check distance to car in front (if there is one) and stop
+            if (carInFront != null && !carInFront.equals(this)) {
+                Point2D carInFrontP2D = new Point2D(carInFront.getX(), carInFront.getY());
+                if (this.y - carInFrontP2D.getY() < 25) {
+                    this.status = CarStatus.STOPPED_IN_TRAFFIC;
+                    this.mph = 0;
+                    carStop = true;
+                }
+            }
+
+            if (!carStop && nextLight != null && nearestLight != null) {
+                // Get the color of the next light
+                TrafficLightColor currentColor = nextLight.getColor();
+
+                if (currentColor == TrafficLightColor.RED) {
+                    if (this.y - 5 <= nearestLight.getY() && this.y > nearestLight.getY()) {
+                        this.status = CarStatus.STOPPED_AT_LIGHT;
+                        this.mph = 0;
+                        carStop = true;
+                    }
+                }
+            }
+
+            if (carStop) {
+                Thread.sleep(100);
+            }
+            else {
+                try {
+                    status = CarStatus.DRIVING;
+                    distanceToDespawn = y - end;
+                    y -= 5;
+                    this.mph = 30;
+                    Thread.sleep(100);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    System.out.println(this.name + " Interrupted");
+                }
+
+            }
+        }
+        // Remove the car once it leaves the map
+        btnDelete.fire();
+
+    }
+
+    void travelS() throws InterruptedException {
+        int end = (int) this.directionOfTravel.getSpawnXY("End").getY(); // y = 775
+        // Set initial distances
+        distanceToDespawn = end - y;
+        // Grab the TrafficLights from the list
+        TrafficLight firstLight = TrafficGUI.getRunningLights().get(TrafficLightLocation.SOUTHBOUND_NE);
+        TrafficLight secondLight = TrafficGUI.getRunningLights().get(TrafficLightLocation.SOUTHBOUND_SE);
+        // Driving logic
+        while(!endSimulation && distanceToDespawn > 4) {
+            // Check for simulation global pause
+            if (TrafficGUI.isPaused()) {
+                Thread.sleep(50);
+                continue; // Skip to the beginning of the loop
+            }
+
+            // Update this cars location in the global list
+            TrafficGUI.getCarList().put(this, new Point2D(this.x, this.y));
+
+            // Establish nearest car in front and the red light locations (for stopping at the bar)
+            carInFront = this.getCarInFront();
+            TrafficLight nextLight = null;
+            boolean carStop = false;
+
+            Point2D thisCarP2D = new Point2D(this.getX(), this.getY());
+            // Create 2 points for the first and second lights in this lane
+            Point2D firstLightLoc = TrafficLightLocation.SOUTHBOUND_NE.getColorXY("Red");
+            Point2D secondLightLoc = TrafficLightLocation.SOUTHBOUND_SE.getColorXY("Red");
+
+            // Figure out which light is next
+            if (this.y <= firstLightLoc.getY()) {
+                nextLight = firstLight;
+                nearestLight = firstLightLoc;
+            } else if (this.y <= secondLightLoc.getY()) {
+                nextLight = secondLight;
+                nearestLight = secondLightLoc;
+            } else {
+                nextLight = null;
+            }
+
+            // Check distance to car in front (if there is one) and stop
+            if (carInFront != null && !carInFront.equals(this)) {
+                Point2D carInFrontP2D = new Point2D(carInFront.getX(), carInFront.getY());
+                if (carInFrontP2D.getY() - this.y  < 25) {
+                    this.status = CarStatus.STOPPED_IN_TRAFFIC;
+                    this.mph = 0;
+                    carStop = true;
+                }
+            }
+
+            if (!carStop && nextLight != null && nearestLight != null) {
+                // Get the color of the next light
+                TrafficLightColor currentColor = nextLight.getColor();
+
+                if (currentColor == TrafficLightColor.RED) {
+                    if (this.y + 5 >= nearestLight.getY() && this.y < nearestLight.getY()) {
+                        this.status = CarStatus.STOPPED_AT_LIGHT;
+                        this.mph = 0;
+                        carStop = true;
+                    }
+                }
+            }
+
+            if (carStop) {
+                Thread.sleep(100);
+            }
+            else {
+                try {
+                    status = CarStatus.DRIVING;
+                    distanceToDespawn = end - y;
+                    y += 5;
+                    this.mph = 30;
+                    Thread.sleep(100);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    System.out.println(this.name + " Interrupted");
+                }
+
+            }
+        }
+        // Remove the car once it leaves the map
+        btnDelete.fire();
+
+    }
 
 
+    // Method for measuring distance between cars travelling in the same direction
+    public Car getCarInFront(){
+        // Grab the carList from the main GUI thread
+        Map<Car, Point2D> carList = TrafficGUI.getCarList();
+        DirectionOfTravel carDir = this.directionOfTravel;
+        Point2D carLoc = carList.get(this);
+        Car nearest = this;
+        // Set an initial very high distance
+        int distanceToNearest = 99999;
+        // loop through the carList looking for the nearestCar's distance to this car
+        switch (carDir){
+            case EB -> {
+                for (Car c : carList.keySet()){
+                    // Only look at cars travelling the same direction
+                    if (c.directionOfTravel == carDir) {
+                        // Look for a car with a higher x value (which would be a car in front going EB)
+                        int distanceToNext = (int)(c.getX() - carLoc.getX());
+                        if (distanceToNext > 0 &&carLoc.distance(carList.get(c)) > 0 && distanceToNext < distanceToNearest) {
+                            distanceToNearest = distanceToNext;
+                            nearest = c;
+                        }
+                    }
+                }
+                return nearest;
+
+            }
+            case WB -> {
+                for (Car c : carList.keySet()){
+                    // Only look at cars travelling the same direction
+                    if (c.directionOfTravel == carDir) {
+                        // Look for a car with a lower x value (which would be a car in front going WB)
+                        int distanceToNext = (int)(carLoc.getX() - c.getX());
+                        if (distanceToNext > 0 &&carLoc.distance(carList.get(c)) > 0 && distanceToNext < distanceToNearest) {
+                            distanceToNearest = distanceToNext;
+                            nearest = c;
+                        }
+                    }
+                }
+                return nearest;
+
+            }
+            case NB -> {
+                for (Car c : carList.keySet()){
+                    // Only look at cars travelling the same direction
+                    if (c.directionOfTravel == carDir) {
+                        // Look for a car with a lower x value (which would be a car in front going WB)
+                        int distanceToNext = (int)(c.getY() - carLoc.getY());
+                        if (distanceToNext > 0 &&carLoc.distance(carList.get(c)) > 0 && distanceToNext < distanceToNearest) {
+                            distanceToNearest = distanceToNext;
+                            nearest = c;
+                        }
+                    }
+                }
+                return nearest;
+
+            }
+            case SB -> {
+                for (Car c : carList.keySet()){
+                    // Only look at cars travelling the same direction
+                    if (c.directionOfTravel == carDir) {
+                        // Look for a car with a lower x value (which would be a car in front going WB)
+                        int distanceToNext = (int)(carLoc.getY() - c.getY());
+                        if (distanceToNext > 0 &&carLoc.distance(carList.get(c)) > 0 && distanceToNext < distanceToNearest) {
+                            distanceToNearest = distanceToNext;
+                            nearest = c;
+                        }
+                    }
+                }
+                return nearest;
+
+            }
+            default -> {return nearest;}
+        }
+        // Return the car that the method was used on if there are no cars in front
+
+    }
+
+    // method for stopping the cars travel and removing the carWorker thread
+    public void deleteCar() {
+        this.endSimulation = true;
+        if (myActiveThread != null) {
+            myActiveThread.interrupt(); // Wake thread up out of sleeps instantly
+        }
+        TrafficGUI.getCarList().remove(this);
     }
 
     // Getters
@@ -188,13 +585,71 @@ public class Car extends HBox implements Runnable {
         return mph;
     }
 
+    public String getCarColor(){
+        return carColor;
+    }
+
     public CarStatus getStatus(){
         return status;
     }
 
     @Override
     public void run() {
-        t.start();
+        switch (directionOfTravel) {
+            case NB -> {
+                Thread carWorker = new Thread(() -> {
+                    this.myActiveThread = Thread.currentThread();
+                    try {
+                        travelN();
+                    } catch (InterruptedException e) {
+                        System.out.println("Travel N Interrupted");
+                    }
+
+                });
+                carWorker.setDaemon(true);
+                carWorker.start();
+            }
+            case SB -> {
+                Thread carWorker = new Thread(() -> {
+                    this.myActiveThread = Thread.currentThread();
+                    try {
+                        travelS();
+                    } catch (InterruptedException e) {
+                        System.out.println("Travel S Interrupted");
+                    }
+
+                });
+                carWorker.setDaemon(true);
+                carWorker.start();
+            }
+            case EB -> {
+                Thread carWorker = new Thread(() -> {
+                    this.myActiveThread = Thread.currentThread();
+                    try {
+                        travelE();
+                    } catch (InterruptedException e) {
+                        System.out.println("Travel E Interrupted");
+                    }
+
+                });
+                carWorker.setDaemon(true);
+                carWorker.start();
+            }
+            case WB -> {
+                Thread carWorker = new Thread(() -> {
+                    this.myActiveThread = Thread.currentThread();
+                    try {
+                        travelW();
+                    } catch (InterruptedException e) {
+                        System.out.println("Travel W Interrupted");
+                    }
+
+                });
+                carWorker.setDaemon(true);
+                carWorker.start();
+
+            }
+        }
 
     }
 }

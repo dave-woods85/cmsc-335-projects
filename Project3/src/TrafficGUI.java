@@ -3,10 +3,15 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.geometry.Point2D;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Circle;
 import javafx.stage.Stage;
@@ -16,19 +21,25 @@ import java.time.LocalTime;
 import java.util.*;
 
 public class TrafficGUI extends Application{
-    // Repositories for TrafficLights
+    // Repository for TrafficLight Objects
+    private static final Map<TrafficLightLocation, TrafficLight> runningLights = new HashMap<>();
+    // Repository for the circle objects and their locations to animate the lights
     private static final Map<TrafficLightLocation, Map<String, Circle>> trafficLightList = new HashMap<>();
-    private final List<Thread> activeSimulationThreads = new ArrayList<>();
+    // Repository for the Threads running the lights
+    private static List<Thread> activeSimulationThreads = new ArrayList<>();
 
-    //TODO: Add cars to the repository for cleanup later
     // Repositories for Cars
     private static Map<Car, Point2D> carList = new HashMap<>();
-    private List<Thread> carSimulationThreads = new ArrayList<>();
+    private static List<Thread> carSimulationThreads = new ArrayList<>();
+
+    // Global simulation pause
+    private static boolean isPaused = false;
+
 
 
     public void start(Stage primaryStage) {
 
-        // Set up the initial pane and eliminate borders
+        // Set up the initial pane
         AnchorPane mainPane = new AnchorPane();
 
         // Set the background of the window to the trafficGUI image
@@ -55,15 +66,15 @@ public class TrafficGUI extends Application{
         lbDetailsDisplay.setPrefWidth(detailsDisplay.getPrefWidth()); // Tied to DetailsDisplay
         lbDetailsDisplay.setStyle(
                 "-fx-background-color: #787373; -fx-text-fill: black;" +
-                        "-fx-text-alignment: center; -fx-font-size: 18; " +
-                        "-fx-font-family: 'Arial Black'; -fx-background-radius: 15px 15px 0px 0px;"
+                "-fx-text-alignment: center; -fx-font-size: 18; " +
+                "-fx-font-family: 'Arial Black'; -fx-background-radius: 15px 15px 0px 0px;"
         );
         HBox columnLabels = new HBox();
         Label lbID = new Label("ID");
         lbID.setStyle(
                 "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black;" +
-                        "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 153;" +
-                        "-fx-font-family: 'Arial Black';"
+                "-fx-alignment: center; -fx-font-size: 20; -fx-pref-width: 153;" +
+                "-fx-font-family: 'Arial Black';"
         );
         Label lbPosition = new Label("Position/Lane");
         lbPosition.setStyle(
@@ -117,18 +128,84 @@ public class TrafficGUI extends Application{
             trafficLightList.put(l, indicators);
         }
 
+        // Start the traffic light timers
         startTrafficSimulation();
 
-
-        // Add All GUI Elements
+        // Add All GUI Elements from above
         mainPane.getChildren().addAll(clock, detailsDisplay);
 
+        // Make a button to add cars
+        Button btnAddCar = new Button("+");
+        btnAddCar.setOnAction(new EventHandler<ActionEvent>() {
+            @Override
+            public void handle(ActionEvent actionEvent) {
+                // Limit creation of cars if the details pane is full (13 rows)
+                if (carList.size() < 13) {
+                    String newCarName = "Car " + carList.size();
+                    // Tracks the specific delete button for this instance
+                    final Car[] newCarWrapper = new Car[1];
+                    // Tracks the specific thread to point to for removal or pausing
+                    final Thread[] spawnedThreadWrapper = new Thread[1];
+                    Car newCar = spawnCar(newCarName, new Runnable() {
+                        // This runnable carries the code for removal of this car block from main GUI and carList
+                        // when the delete button "X" is pressed from the Car instance
+                        @Override
+                        public void run() {
+                            Car carInstance = newCarWrapper[0];
+                            Thread threadInstance = spawnedThreadWrapper[0];
+                            if (carInstance != null) {
 
-        //TODO: Change this from a lopp to intentional spawns
-        // Add cars to the simulation
-        for (int i = 0; i < 13; i++){
-            detailsDisplay.getChildren().addAll(spawnCar("Car " + i));
-        }
+                                // Remove this instance from the carList
+                                carList.remove(carInstance);
+                                if (threadInstance != null) {
+                                    // Remove the thread from carSimulationThreads
+                                    carSimulationThreads.remove(threadInstance);
+                                    // Run the delete method from the Car class
+                                    carInstance.deleteCar();
+                                }
+
+                                // Remove the row containing the car details
+                                Platform.runLater(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        detailsDisplay.getChildren().remove(carInstance);
+                                    }
+                                });
+                            }
+                        }
+                    });
+
+                    newCarWrapper[0] = newCar;
+                    Point2D newCarXY = new Point2D(newCar.getX(), newCar.getY());
+                    carList.put(newCar, newCarXY);
+                    detailsDisplay.getChildren().addAll(newCar);
+                    // Create a thread to manage this instance
+                    Thread carThread = new Thread(newCar, "Thread-" + newCarName);
+                    carThread.setDaemon(true);
+
+                    // Save to the thread pointer wrapper so the "X" button can find it
+                    spawnedThreadWrapper[0] = carThread;
+
+                    // Add this thread to the carSimulationThreads list
+                    carSimulationThreads.add(carThread);
+
+                    // Fire up the background execution cycle pipeline loop
+                    carThread.start();
+                }
+                else{
+                    //TODO: Figure out what to display when there are too many cars
+                    System.out.println("Too many cars!");
+                }
+            }
+        });
+        btnAddCar.setLayoutX(767);
+        btnAddCar.setLayoutY(46);
+        // Makes the button a big plus sign with a green background
+        btnAddCar.setStyle(
+                "-fx-background-color: green; -fx-text-fill: white; -fx-font-family: 'Arial Black'; " +
+                "-fx-alignment: center; -fx-pref-height: 28; -fx-max-height: 28; -fx-min-height: 28;" +
+                "-fx-pref-width: 30;  -fx-max-width: 30; -fx-padding: -5 0 0 0; -fx-font-size: 28;");
+        mainPane.getChildren().addAll(btnAddCar);
 
         //Set a scene with the panes
         Scene scene = new Scene(mainPane);
@@ -143,6 +220,10 @@ public class TrafficGUI extends Application{
         primaryStage.setScene(scene);
         primaryStage.show();
 
+        // Add 3 starter cars to the simulation
+        for (int i = 0; i < 3; i++) {
+            btnAddCar.fire();
+        }
 
     }
 
@@ -156,6 +237,9 @@ public class TrafficGUI extends Application{
         for (TrafficLightLocation tll : TrafficLightLocation.values()) {
             // Create traffic light threads
             TrafficLight trafficLight = new TrafficLight(tll);
+
+            // Add traffic light object to the list
+            runningLights.put(tll, trafficLight);
 
             // Create a thread for each light to operate in
             Thread simulationThread = new Thread(trafficLight, "Thread-" + tll.name());
@@ -172,6 +256,7 @@ public class TrafficGUI extends Application{
     }
     // Method to listen for changes from TrafficLight threads and set the indicator color
     public static void changeLight(TrafficLightLocation tll, String color){
+        // Send update to GUI safely
         Platform.runLater(() -> {
             Map<String, Circle> activeIndicator = trafficLightList.get(tll);
 
@@ -185,24 +270,45 @@ public class TrafficGUI extends Application{
         });
     }
 
-    // Creates a car object at a random spawn point
-    public static Car spawnCar(String carName) {
+    // Creates a car object at a random spawn point and passes the deletion instructions as a Runnable object
+    public static Car spawnCar(String carName, Runnable deleteCar) {
         int randomSpawn = (int) ((Math.random() * 4) + 1);
 
         // case 1 = N, 2 = S, 3 = E, default = W
         switch (randomSpawn) {
             case 1 -> {
-                return new Car(carName, DirectionOfTravel.NB);
+                return new Car(carName, DirectionOfTravel.NB, deleteCar);
             }
             case 2 -> {
-                return new Car(carName, DirectionOfTravel.SB);
+                return new Car(carName, DirectionOfTravel.SB, deleteCar);
             }
             case 3 -> {
-                return new Car(carName, DirectionOfTravel.EB);
+                return new Car(carName, DirectionOfTravel.EB, deleteCar);
             }
             default -> {
-                return new Car(carName, DirectionOfTravel.WB);
+                return new Car(carName, DirectionOfTravel.WB, deleteCar);
             }
         }
+    }
+
+    // Getters
+    public static boolean isPaused(){
+        return isPaused;
+    }
+
+    public static Map<Car, Point2D> getCarList() {
+        return carList;
+    }
+
+    public static Map<TrafficLightLocation, TrafficLight> getRunningLights(){
+        return runningLights;
+    }
+
+    public static Map<TrafficLightLocation, Map<String, Circle>> getTrafficLightList(){
+        return trafficLightList;
+    }
+
+    public static List<Thread> getActiveSimulationThreads(){
+        return activeSimulationThreads;
     }
 }

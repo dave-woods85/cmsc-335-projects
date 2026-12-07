@@ -1,6 +1,7 @@
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
@@ -15,7 +16,7 @@ public class TimeDisplay extends VBox implements Runnable{
     // Set up the format as HH:MM:SS
     static DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("HH:mm:ss");
 
-    TimeDisplay(String threadName){
+    TimeDisplay(String threadName) {
         name = threadName;
         t = new Thread(this, name);
 
@@ -39,15 +40,17 @@ public class TimeDisplay extends VBox implements Runnable{
         this.setLayoutX(1030);
         this.setLayoutY(15);
 
-        // Create clock animation and repeatedly set the label text
-        Timeline clock = new Timeline(new KeyFrame(Duration.ZERO, e -> {
-            LocalTime currentTime = LocalTime.now();
-            clockDisplay.setText(currentTime.format(timeFormat));
-        }), new KeyFrame(Duration.seconds(1)));
+    // Create clock animation and repeatedly set the label text
+        Platform.runLater(() -> {
+            Timeline clock = new Timeline(new KeyFrame(Duration.ZERO, e -> {
+                LocalTime currentTime = LocalTime.now();
+                clockDisplay.setText(currentTime.format(timeFormat));
+            }), new KeyFrame(Duration.seconds(1)));
 
-        // Start the time animation and keep it running
-        clock.setCycleCount(Animation.INDEFINITE);
-        clock.play();
+            // Start the time animation and keep it running
+            clock.setCycleCount(Animation.INDEFINITE);
+            clock.play();
+        });
 
         // Add the labels to the TimeDisplay
         this.getChildren().addAll(lbLocalTime,clockDisplay);
