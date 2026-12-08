@@ -158,9 +158,15 @@ public class Car extends HBox implements Runnable {
         // Driving logic
         while(!endSimulation && distanceToDespawn > 4) {
             // Check for simulation global pause
-            if (TrafficGUI.isPaused()) {
-                Thread.sleep(50);
-                continue; // Skip to the beginning of the loop
+            try {
+                if (TrafficGUI.isPaused()) {
+                    Thread.sleep(50);
+                    continue; // Skip to the beginning of the loop
+                }
+            } catch (InterruptedException e){
+                this.endSimulation = true;
+                Thread.currentThread().interrupt();
+                break;
             }
 
             // Update this cars location in the global list
@@ -242,11 +248,16 @@ public class Car extends HBox implements Runnable {
         // Driving logic
         while(!endSimulation && distanceToDespawn > 4) {
             // Check for simulation global pause
-            if (TrafficGUI.isPaused()) {
-                Thread.sleep(50);
-                continue; // Skip to the beginning of the loop
+            try {
+                if (TrafficGUI.isPaused()) {
+                    Thread.sleep(50);
+                    continue; // Skip to the beginning of the loop
+                }
+            } catch (InterruptedException e){
+                this.endSimulation = true;
+                Thread.currentThread().interrupt();
+                break;
             }
-
             // Update this cars location in the global list
             TrafficGUI.getCarList().put(this, new Point2D(this.x, this.y));
 
@@ -327,11 +338,16 @@ public class Car extends HBox implements Runnable {
         // Driving logic
         while(!endSimulation && distanceToDespawn > 4) {
             // Check for simulation global pause
-            if (TrafficGUI.isPaused()) {
-                Thread.sleep(50);
-                continue; // Skip to the beginning of the loop
+            try {
+                if (TrafficGUI.isPaused()) {
+                    Thread.sleep(50);
+                    continue; // Skip to the beginning of the loop
+                }
+            } catch (InterruptedException e){
+                this.endSimulation = true;
+                Thread.currentThread().interrupt();
+                break;
             }
-
             // Update this cars location in the global list
             TrafficGUI.getCarList().put(this, new Point2D(this.x, this.y));
 
@@ -411,11 +427,16 @@ public class Car extends HBox implements Runnable {
         // Driving logic
         while(!endSimulation && distanceToDespawn > 4) {
             // Check for simulation global pause
-            if (TrafficGUI.isPaused()) {
-                Thread.sleep(50);
-                continue; // Skip to the beginning of the loop
+            try {
+                if (TrafficGUI.isPaused()) {
+                    Thread.sleep(50);
+                    continue; // Skip to the beginning of the loop
+                }
+            } catch (InterruptedException e){
+                this.endSimulation = true;
+                Thread.currentThread().interrupt();
+                break;
             }
-
             // Update this cars location in the global list
             TrafficGUI.getCarList().put(this, new Point2D(this.x, this.y));
 

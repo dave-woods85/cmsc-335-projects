@@ -69,6 +69,9 @@ public class TrafficGUI extends Application{
                 "-fx-background-image: url('stop.png');-fx-background-repeat: no-repeat;" +
                 "-fx-background-size: contain; -fx-pref-height: 50; -fx-max-height: 50;" +
                 "-fx-pref-width: 50; -fx-max-width: 50;");
+        btnStop.setOnAction( e ->{
+            simStop();
+        });
         btnPlayPause.setStyle("-fx-background-image: url('pause.png');");
         btnPlayPause.setOnAction(e -> {
             // Pause toggled
@@ -378,6 +381,22 @@ public class TrafficGUI extends Application{
 
     // Stop and delete all Cars, pause lights
     public static void simStop(){
+        List<Car> carsToStop = new ArrayList<>(carList.keySet());
+        // Delete all cars
+        for (Car c : carsToStop) {
+            if (c != null) {
+                c.deleteCar();
+            }
+        }
+
+        // Interrupt all threads
+        for (Thread t : carSimulationThreads) {
+            if (t != null && t.isAlive()) {
+                t.interrupt();
+            }
+        }
+        carSimulationThreads.clear();
+        carList.clear();
 
     }
 
