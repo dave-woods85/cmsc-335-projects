@@ -9,6 +9,17 @@ import javafx.scene.layout.HBox;
 import javafx.util.Duration;
 import java.util.List;
 import java.util.Map;
+/*
+David Woods
+CMSC335
+7 Dec 2026
+Project 3
+
+This is the Car class that handles the creation of the car details rows that are placed in the
+details window. It also handles the logic for driving, stopping at lights, and avoiding the car in front (sort of),
+as well as the dynamic updates for the car information. If the cars are spawned too quickly,
+they will spawn on each other and ignore the distance between them.
+ */
 
 public class Car extends HBox implements Runnable {
     private Thread myActiveThread;
@@ -92,8 +103,7 @@ public class Car extends HBox implements Runnable {
             lbCarPos.setText("(" + x + ", " + y + ") " + direction);
             lbCarSpeed.setText(mph + " mph");
             lbCarStatus.setText(status.name());
-        })
-        );
+        }));
         // Add all the information boxes
         this.getChildren().addAll(lbCarID, lbCarPos, lbCarSpeed, lbCarStatus, btnDelete);
         // Start the time animation and keep it running
@@ -117,8 +127,6 @@ public class Car extends HBox implements Runnable {
         });
 
     }
-
-
 
     // Randomly chooses a .png from redcar, bluecar, or greencar
     private String carColor(){
@@ -146,8 +154,8 @@ public class Car extends HBox implements Runnable {
                  return color;
     }
 
-    // Begins Eastbound travel until the despawn point and then removes the Car and its threads
-    // Also stops for red light or car stopped in front
+    // All travel methods hold the logic for the cars driving, pausing, stopping at lights, and
+    // despawning when the end of the path is reached.
     void travelE() throws InterruptedException {
         int end = (int) this.directionOfTravel.getSpawnXY("End").getX(); // x = 1200
         // Set initial distances
@@ -507,7 +515,8 @@ public class Car extends HBox implements Runnable {
     }
 
 
-    // Method for measuring distance between cars travelling in the same direction
+    // Method for finding the nearest car in front of the current car.
+    // Does not work properly if two cars happen to spawn in the same location.
     public Car getCarInFront(){
         // Grab the carList from the main GUI thread
         Map<Car, Point2D> carList = TrafficGUI.getCarList();
@@ -620,6 +629,7 @@ public class Car extends HBox implements Runnable {
 
     @Override
     public void run() {
+        // Spawns worker threads for each travelling car depending on direction
         switch (directionOfTravel) {
             case NB -> {
                 Thread carWorker = new Thread(() -> {

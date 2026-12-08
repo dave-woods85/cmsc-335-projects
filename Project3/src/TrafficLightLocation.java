@@ -1,6 +1,16 @@
 import javafx.geometry.Point2D;
 import java.util.Map;
 
+/*
+David Woods
+CMSC335
+7 Dec 2026
+Project 3
+
+This is the TrafficLightLocation Enumeration class. It holds the locations for each of the indicator lights
+for the traffic light images. There is a getter method for returning the color Position2D.
+ */
+
 // Set up the light color positions for each intersection
 public enum TrafficLightLocation {
     SOUTHBOUND_NE(Map.of(

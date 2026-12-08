@@ -1,6 +1,16 @@
 import javafx.geometry.Point2D;
 import java.util.Map;
 
+/*
+David Woods
+CMSC335
+7 Dec 2026
+Project 3
+
+This is the DirectionOfTravel Enumeration class. It holds the spawn and despawn points for each
+car's direction of travel. There is also a getter method for the Point2D for each.
+ */
+
 // Provides position of spawn/despawn points depending on direction of travel
 public enum DirectionOfTravel{
         NB(Map.of(

@@ -10,6 +10,16 @@ import javafx.util.Duration;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
+/*
+David Woods
+CMSC335
+7 Dec 2026
+Project 3
+
+This is the TimeDisplay class. It handles the display and update of the Local Time clock on the top right
+of the Traffic GUI. This clock does not pause when the cars do. Should stay on local time.
+ */
+
 public class TimeDisplay extends VBox implements Runnable{
     String name;
     Thread t;

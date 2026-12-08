@@ -1,5 +1,14 @@
 import javafx.geometry.Point2D;
-import javafx.scene.shape.Circle;
+
+/*
+David Woods
+CMSC335
+7 Dec 2026
+Project 3
+
+This is the TrafficLight class. This handles the logic for the light changes. It also has a method to
+return the current light color.
+ */
 
 public class TrafficLight implements Runnable{
     Point2D location;

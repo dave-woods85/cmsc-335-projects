@@ -23,6 +23,21 @@ import java.sql.Time;
 import java.time.LocalTime;
 import java.util.*;
 
+/*
+David Woods
+CMSC335
+7 Dec 2026
+Project 3
+
+This is the main GUI interface for the TrafficGUI program. This program will bring up a window with
+a list of 3 cars to start. Also adds some simple graphical representations of cars. (Background and cars were drawn in
+PowerPoint, so give me a bit of artistic slack haha). The vehicles start in a paused state until the play button is
+pressed. The cars will drive along their path, stop at red lights, and eventually drive off the map. The cars can be
+paused at any time with the pause button. The stop button will remove all Cars from the simulation. There are buttons
+to add and remove individual cars along the right side of the Details window.
+
+ */
+
 public class TrafficGUI extends Application{
     // Repository for TrafficLight Objects
     private static final Map<TrafficLightLocation, TrafficLight> runningLights = new HashMap<>();
@@ -57,7 +72,6 @@ public class TrafficGUI extends Application{
         TimeDisplay clock = new TimeDisplay("Clock");
 
 
-        //TODO: Finish Implementing the stop button
         //Add Play/Pause and Stop Buttons
         HBox hbPlayStop = new HBox();
         hbPlayStop.setStyle("-fx-background-color: black");
@@ -69,10 +83,14 @@ public class TrafficGUI extends Application{
                 "-fx-background-image: url('stop.png');-fx-background-repeat: no-repeat;" +
                 "-fx-background-size: contain; -fx-pref-height: 50; -fx-max-height: 50;" +
                 "-fx-pref-width: 50; -fx-max-width: 50;");
+
+        // The stop button activates the simStop() method when pressed.
         btnStop.setOnAction( e ->{
             simStop();
         });
         btnPlayPause.setStyle("-fx-background-image: url('pause.png');");
+
+        // The Play/Pause button is a toggle between the states.
         btnPlayPause.setOnAction(e -> {
             // Pause toggled
             if (btnPlayPause.isSelected()) {
@@ -95,6 +113,7 @@ public class TrafficGUI extends Application{
         });
         // Start the Simulation paused
         btnPlayPause.fire();
+        // add the GUI elements
         hbPlayStop.getChildren().addAll(btnPlayPause, btnStop);
         mainPane.getChildren().add(hbPlayStop);
 
@@ -369,17 +388,8 @@ public class TrafficGUI extends Application{
         }
     }
 
-    // Pause all threads
-    public static void simPause(){
 
-    }
-
-    // Resume all threads
-    public static void simPlay(){
-
-    }
-
-    // Stop and delete all Cars, pause lights
+    // Stop and delete all Cars and the associated threads
     public static void simStop(){
         List<Car> carsToStop = new ArrayList<>(carList.keySet());
         // Delete all cars
