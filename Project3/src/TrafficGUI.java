@@ -10,6 +10,8 @@ import javafx.geometry.Point2D;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Toggle;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
@@ -17,6 +19,7 @@ import javafx.scene.shape.Circle;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.sql.Time;
 import java.time.LocalTime;
 import java.util.*;
 
@@ -33,7 +36,7 @@ public class TrafficGUI extends Application{
     private static List<Thread> carSimulationThreads = new ArrayList<>();
 
     // Global simulation pause
-    private static boolean isPaused = false;
+    private static volatile boolean isPaused = false;
 
 
 
@@ -53,10 +56,52 @@ public class TrafficGUI extends Application{
         // Add the TimeDisplay GUI Element
         TimeDisplay clock = new TimeDisplay("Clock");
 
+
+        //TODO: Finish Implementing the stop button
+        //Add Play/Pause and Stop Buttons
+        HBox hbPlayStop = new HBox();
+        hbPlayStop.setStyle("-fx-background-color: black");
+        hbPlayStop.setLayoutX(75);
+        hbPlayStop.setLayoutY(495);
+        ToggleButton btnPlayPause = new ToggleButton();
+        Button btnStop = new Button();
+        btnStop.setStyle(
+                "-fx-background-image: url('stop.png');-fx-background-repeat: no-repeat;" +
+                "-fx-background-size: contain; -fx-pref-height: 50; -fx-max-height: 50;" +
+                "-fx-pref-width: 50; -fx-max-width: 50;");
+        btnPlayPause.setStyle("-fx-background-image: url('pause.png');");
+        btnPlayPause.setOnAction(e -> {
+            // Pause toggled
+            if (btnPlayPause.isSelected()) {
+                TrafficGUI.isPaused = true;
+                btnPlayPause.setStyle(
+                        "-fx-background-image: url('play.png'); -fx-background-size: contain;" +
+                        " -fx-background-repeat: no-repeat; -fx-pref-height: 50; -fx-max-height: 50;" +
+                                "-fx-pref-width: 50; -fx-max-width: 50;"
+                );
+            }
+            // Play toggled
+            else {
+                TrafficGUI.isPaused = false;
+                btnPlayPause.setStyle(
+                        "-fx-background-image: url('pause.png'); -fx-background-size: contain;" +
+                        "-fx-background-repeat: no-repeat; -fx-pref-height: 50; -fx-max-height: 50;" +
+                        "-fx-pref-width: 50; -fx-max-width: 50;"
+                );
+            }
+        });
+        // Start the Simulation paused
+        btnPlayPause.fire();
+        hbPlayStop.getChildren().addAll(btnPlayPause, btnStop);
+        mainPane.getChildren().add(hbPlayStop);
+
+
         // Add detailsDisplay to display all the car information
         VBox detailsDisplay = new VBox();
-        detailsDisplay.setStyle("-fx-background-color: white;" +
-                "-fx-background-radius: 15px 15px 15px 15px;");
+        detailsDisplay.setStyle(
+                "-fx-background-color: white;" +
+                "-fx-background-radius: 15px 15px 15px 15px;"
+        );
         detailsDisplay.setPrefSize(777, 459);
         detailsDisplay.setLayoutX(20);
         detailsDisplay.setLayoutY(18);
@@ -146,6 +191,9 @@ public class TrafficGUI extends Application{
                     final Car[] newCarWrapper = new Car[1];
                     // Tracks the specific thread to point to for removal or pausing
                     final Thread[] spawnedThreadWrapper = new Thread[1];
+                    HBox carGraphic = new HBox();
+                    Timeline carAnim = new Timeline();
+
                     Car newCar = spawnCar(newCarName, new Runnable() {
                         // This runnable carries the code for removal of this car block from main GUI and carList
                         // when the delete button "X" is pressed from the Car instance
@@ -164,11 +212,13 @@ public class TrafficGUI extends Application{
                                     carInstance.deleteCar();
                                 }
 
-                                // Remove the row containing the car details
+                                // Remove the row containing the car details and the car graphic
                                 Platform.runLater(new Runnable() {
                                     @Override
                                     public void run() {
+                                        carAnim.stop();
                                         detailsDisplay.getChildren().remove(carInstance);
+                                        mainPane.getChildren().remove(carGraphic);
                                     }
                                 });
                             }
@@ -179,6 +229,31 @@ public class TrafficGUI extends Application{
                     Point2D newCarXY = new Point2D(newCar.getX(), newCar.getY());
                     carList.put(newCar, newCarXY);
                     detailsDisplay.getChildren().addAll(newCar);
+
+                    // Implement the  car graphics
+                    String imageRotate = "-fx-rotate: 0;";
+                    switch (newCar.getDirectionOfTravel()){
+                        case NB -> imageRotate = "-fx-rotate: 0;";
+                        case SB -> imageRotate = "-fx-rotate: 180;";
+                        case WB -> imageRotate = "-fx-rotate: 270;";
+                        case EB -> imageRotate = "-fx-rotate: 90;";
+                    }
+                    carGraphic.setStyle(
+                            newCar.getCarColor() +
+                            "-fx-pref-width: 60; -fx-pref-height: 60;" +
+                            "-fx-background-size: contain; -fx-background-repeat: no-repeat;" +
+                            "-fx-alignment: center;" + imageRotate
+                    );
+
+
+                    carAnim.getKeyFrames().add(new KeyFrame(Duration.millis(100), e -> {
+                        carGraphic.setLayoutX(newCar.getX());
+                        carGraphic.setLayoutY(newCar.getY());
+                    }));
+                    carAnim.setCycleCount(Animation.INDEFINITE);
+                    mainPane.getChildren().add(carGraphic);
+                    carAnim.play();
+
                     // Create a thread to manage this instance
                     Thread carThread = new Thread(newCar, "Thread-" + newCarName);
                     carThread.setDaemon(true);
@@ -193,7 +268,7 @@ public class TrafficGUI extends Application{
                     carThread.start();
                 }
                 else{
-                    //TODO: Figure out what to display when there are too many cars
+                    // Notification for too many cars
                     System.out.println("Too many cars!");
                 }
             }
@@ -289,6 +364,21 @@ public class TrafficGUI extends Application{
                 return new Car(carName, DirectionOfTravel.WB, deleteCar);
             }
         }
+    }
+
+    // Pause all threads
+    public static void simPause(){
+
+    }
+
+    // Resume all threads
+    public static void simPlay(){
+
+    }
+
+    // Stop and delete all Cars, pause lights
+    public static void simStop(){
+
     }
 
     // Getters

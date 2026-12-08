@@ -190,7 +190,7 @@ public class Car extends HBox implements Runnable {
             // Check distance to car in front (if there is one) and stop
             if (carInFront != null && !carInFront.equals(this)) {
                 Point2D carInFrontP2D = new Point2D(carInFront.getX(), carInFront.getY());
-                if (carInFrontP2D.getX() - this.x  < 25) {
+                if (carInFrontP2D.getX() - this.x  < 75) {
                     this.status = CarStatus.STOPPED_IN_TRAFFIC;
                     this.mph = 0;
                     carStop = true;
@@ -202,7 +202,7 @@ public class Car extends HBox implements Runnable {
                 TrafficLightColor currentColor = nextLight.getColor();
 
                 if (currentColor == TrafficLightColor.RED) {
-                    if (this.x + 5 >= nearestLight.getX() && this.x < nearestLight.getX()) {
+                    if (this.x + 50 >= nearestLight.getX() && this.x < nearestLight.getX()) {
                         this.status = CarStatus.STOPPED_AT_LIGHT;
                         this.mph = 0;
                         carStop = true;
@@ -274,7 +274,7 @@ public class Car extends HBox implements Runnable {
             // Check distance to car in front (if there is one) and stop
             if (carInFront != null && !carInFront.equals(this)) {
                 Point2D carInFrontP2D = new Point2D(carInFront.getX(), carInFront.getY());
-                if (this.x - carInFrontP2D.getX() < 25) {
+                if (this.x - carInFrontP2D.getX() < 75) {
                     this.status = CarStatus.STOPPED_IN_TRAFFIC;
                     this.mph = 0;
                     carStop = true;
@@ -359,7 +359,7 @@ public class Car extends HBox implements Runnable {
             // Check distance to car in front (if there is one) and stop
             if (carInFront != null && !carInFront.equals(this)) {
                 Point2D carInFrontP2D = new Point2D(carInFront.getX(), carInFront.getY());
-                if (this.y - carInFrontP2D.getY() < 25) {
+                if (this.y - carInFrontP2D.getY() < 75) {
                     this.status = CarStatus.STOPPED_IN_TRAFFIC;
                     this.mph = 0;
                     carStop = true;
@@ -443,7 +443,7 @@ public class Car extends HBox implements Runnable {
             // Check distance to car in front (if there is one) and stop
             if (carInFront != null && !carInFront.equals(this)) {
                 Point2D carInFrontP2D = new Point2D(carInFront.getX(), carInFront.getY());
-                if (carInFrontP2D.getY() - this.y  < 25) {
+                if (carInFrontP2D.getY() - this.y  < 75) {
                     this.status = CarStatus.STOPPED_IN_TRAFFIC;
                     this.mph = 0;
                     carStop = true;
@@ -455,7 +455,7 @@ public class Car extends HBox implements Runnable {
                 TrafficLightColor currentColor = nextLight.getColor();
 
                 if (currentColor == TrafficLightColor.RED) {
-                    if (this.y + 5 >= nearestLight.getY() && this.y < nearestLight.getY()) {
+                    if (this.y + 50 >= nearestLight.getY() && this.y < nearestLight.getY()) {
                         this.status = CarStatus.STOPPED_AT_LIGHT;
                         this.mph = 0;
                         carStop = true;
@@ -532,7 +532,7 @@ public class Car extends HBox implements Runnable {
                     // Only look at cars travelling the same direction
                     if (c.directionOfTravel == carDir) {
                         // Look for a car with a lower x value (which would be a car in front going WB)
-                        int distanceToNext = (int)(c.getY() - carLoc.getY());
+                        int distanceToNext = (int)(carLoc.getY() - c.getY());
                         if (distanceToNext > 0 &&carLoc.distance(carList.get(c)) > 0 && distanceToNext < distanceToNearest) {
                             distanceToNearest = distanceToNext;
                             nearest = c;
@@ -547,7 +547,7 @@ public class Car extends HBox implements Runnable {
                     // Only look at cars travelling the same direction
                     if (c.directionOfTravel == carDir) {
                         // Look for a car with a lower x value (which would be a car in front going WB)
-                        int distanceToNext = (int)(carLoc.getY() - c.getY());
+                        int distanceToNext = (int)(c.getY() - carLoc.getY());
                         if (distanceToNext > 0 &&carLoc.distance(carList.get(c)) > 0 && distanceToNext < distanceToNearest) {
                             distanceToNearest = distanceToNext;
                             nearest = c;
@@ -557,10 +557,10 @@ public class Car extends HBox implements Runnable {
                 return nearest;
 
             }
-            default -> {return nearest;}
+
         }
         // Return the car that the method was used on if there are no cars in front
-
+        return null;
     }
 
     // method for stopping the cars travel and removing the carWorker thread
@@ -587,6 +587,10 @@ public class Car extends HBox implements Runnable {
 
     public String getCarColor(){
         return carColor;
+    }
+
+    public DirectionOfTravel getDirectionOfTravel(){
+        return directionOfTravel;
     }
 
     public CarStatus getStatus(){
