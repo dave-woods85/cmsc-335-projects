@@ -164,14 +164,14 @@ public class Car extends HBox implements Runnable {
         TrafficLight firstLight = TrafficGUI.getRunningLights().get(TrafficLightLocation.EASTBOUND_SW);
         TrafficLight secondLight = TrafficGUI.getRunningLights().get(TrafficLightLocation.EASTBOUND_SE);
         // Driving logic
-        while(!endSimulation && distanceToDespawn > 4) {
+        while (!endSimulation && distanceToDespawn > 4) {
             // Check for simulation global pause
             try {
                 if (TrafficGUI.isPaused()) {
                     Thread.sleep(50);
                     continue; // Skip to the beginning of the loop
                 }
-            } catch (InterruptedException e){
+            } catch (InterruptedException e) {
                 this.endSimulation = true;
                 Thread.currentThread().interrupt();
                 break;
@@ -204,7 +204,7 @@ public class Car extends HBox implements Runnable {
             // Check distance to car in front (if there is one) and stop
             if (carInFront != null && !carInFront.equals(this)) {
                 Point2D carInFrontP2D = new Point2D(carInFront.getX(), carInFront.getY());
-                if (carInFrontP2D.getX() - this.x  < 75) {
+                if (carInFrontP2D.getX() - this.x < 75) {
                     this.status = CarStatus.STOPPED_IN_TRAFFIC;
                     this.mph = 0;
                     carStop = true;
@@ -224,10 +224,17 @@ public class Car extends HBox implements Runnable {
                 }
             }
 
+
             if (carStop) {
-                Thread.sleep(100);
-            }
-            else {
+                try {
+                    Thread.sleep(100);
+                }
+                catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    System.out.println(this.name + " Interrupted");
+                    break;
+                }
+            } else {
                 try {
                     status = CarStatus.DRIVING;
                     distanceToDespawn = end - x;
@@ -239,12 +246,18 @@ public class Car extends HBox implements Runnable {
                     System.out.println(this.name + " Interrupted");
                 }
 
+
             }
+
+
         }
         // Remove the car once it leaves the map
-        btnDelete.fire();
-
+        Platform.runLater(() -> {
+            btnDelete.fire();
+        });
     }
+
+
 
     void travelW() throws InterruptedException {
         int end = (int) this.directionOfTravel.getSpawnXY("End").getX(); // x = 0
@@ -315,7 +328,13 @@ public class Car extends HBox implements Runnable {
             }
 
             if (carStop) {
-                Thread.sleep(100);
+                try {
+                    Thread.sleep(100);
+                } catch (InterruptedException e){
+                    this.endSimulation = true;
+                    Thread.currentThread().interrupt();
+                    break;
+                }
             }
             else {
                 try {
@@ -404,7 +423,13 @@ public class Car extends HBox implements Runnable {
             }
 
             if (carStop) {
+                try{
                 Thread.sleep(100);
+                } catch (InterruptedException e){
+                    this.endSimulation = true;
+                    Thread.currentThread().interrupt();
+                    break;
+                }
             }
             else {
                 try {
@@ -493,7 +518,13 @@ public class Car extends HBox implements Runnable {
             }
 
             if (carStop) {
+                try{
                 Thread.sleep(100);
+                } catch (InterruptedException e){
+                    this.endSimulation = true;
+                    Thread.currentThread().interrupt();
+                    break;
+                }
             }
             else {
                 try {
