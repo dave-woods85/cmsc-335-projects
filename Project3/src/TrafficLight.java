@@ -12,8 +12,6 @@ return the current light color.
 
 public class TrafficLight implements Runnable{
     Point2D location;
-    Thread t;
-    private String name;
     private final TrafficLightLocation tlLoc;
     private TrafficLightColor tlc; // holds the current traffic light color
     private boolean stop = false; // set to true to stop the simulation
